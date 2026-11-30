@@ -129,6 +129,15 @@
 
   const GEN = {'Λευκωσία': 'Λευκωσίας', 'Λεμεσός': 'Λεμεσού', 'Λάρνακα': 'Λάρνακας', 'Πάφος': 'Πάφου', 'Αμμόχωστος': 'Αμμοχώστου'};
   const T = (t, b) => ({t, b});
+  // Στοιχεία επικοινωνίας ΠΕΟ / ΣΕΚ / ΔΕΟΚ ανά επαρχία (μπαίνουν σε κάθε επιστολή· ΔΕΟΚ μόνο όταν υπογράφει και η ΔΕΟΚ)
+  const CONTACTS = {
+    'Λευκωσίας': [['ΠΕΟ', 'Άγγελος Αγγελοδήμου', '99493447', 'a.aggelodimou@peo.org.cy'], ['ΣΕΚ', 'Κωνσταντίνος Σκουφάρης', '99478717', 'constantinos.skoufaris@sek.org.cy'], ['ΔΕΟΚ', 'Ρένος Σάββα', '99551368', 'savva_r@deok.org.cy']],
+    'Λεμεσού': [['ΠΕΟ', 'Γιώργος Χριστοδούλου', '99429376', 'giorgospeo@gmail.com'], ['ΣΕΚ', 'Σωκράτης Αυγουστή', '99637711', 's.avgousti@sek.org.cy'], ['ΔΕΟΚ', 'Μάριος Γκάνας', '97866748', 'marios.gkanas@deok.org.cy']],
+    'Λάρνακας': [['ΠΕΟ', 'Γρηγόρης Γρηγόρη', '99634283', 'gr.grigori@peo.org.cy'], ['ΣΕΚ', 'Νικόλας Κκουσιή', '99906276', 'nicos.kkoushi@sek.org.cy']],
+    'Αμμοχώστου': [['ΠΕΟ', 'Πέτρος Χείρας', '99400857', 'pechira@cytanet.com.cy'], ['ΣΕΚ', 'Ανδρέας Κωμοδίκης', '99481790', 'antreas.komodikis@sek.org.cy']],
+    'Πάφου': [['ΠΕΟ', 'Ανδρέας Αντωνίου', '99451719', 'a.antoniou@peo.org.cy']],
+  };
+  const contactLines = (prov, deok) => (CONTACTS[prov] || []).filter((c) => deok || c[0] !== 'ΔΕΟΚ').map((c) => c[1] + ' (' + c[0] + ') · τηλ. ' + c[2] + ' · ' + c[3]);
 
   function letterBody(n, d) {
     const proj = '«' + d.project + '»', eo = d.contractor, aa = d.authority;
@@ -198,9 +207,9 @@
     L.paras.forEach((p) => layout(F, pages, st, p, {align: 'justify', after: 10}));
     st.y += 8;
     layout(F, pages, st, [T('Με τιμή')], {align: 'center', after: 22});
-    if (st.y > H - 230) { pages.push(new Page()); st.y = 80; }
+    const prov = GEN[d.district] || 'Λευκωσίας', CL = contactLines(prov, !!d.deok);
+    if (st.y > H - 230 - (CL.length ? 20 + CL.length * 14 : 0)) { pages.push(new Page()); st.y = 80; }
     const p = pages[pages.length - 1];
-    const prov = GEN[d.district] || 'Λευκωσίας';
     const three = !!d.deok, s = three ? 10.5 : 11.5, colL = ML;
     const cols = three ? [ML, ML + CW / 3 + 6, ML + 2 * CW / 3 + 12] : [ML, ML + CW / 2 + 30];
     const lineW = three ? 128 : 150;
@@ -209,7 +218,8 @@
     row(['Για την Συντεχνία', 'Για το Σωματείο', 'Για την Ομοσπονδία']); row(['Οικοδόμων ΠΕΟ', 'Οικοδόμων ΣΕΚ', 'Οικοδόμων ΔΕΟΚ']);
     y += 38; cols.forEach((x) => p.line(x, y, x + lineW, y)); y += 22;
     row(['Επαρ. Γραμματέας', 'Επαρ. Γραμματέας', 'Επαρ. Γραμματέας']); row(['Οικοδόμων Π.Ε.Ο', 'Οικοδόμων Σ.Ε.Κ', 'Οικοδόμων Δ.Ε.Ο.Κ']); row([prov, prov, prov]);
-    y += 18;
+    y += CL.length ? 11 : 18;
+    if (CL.length) { p.text(F.b, 'F2', 'Για επικοινωνία:', 9.5, colL, y); y += 12.5; CL.forEach((c) => { p.text(F.r, 'F1', c, 9, colL, y); y += 11.5; }); y += 5; }
     p.text(F.b, 'F2', 'Κοινοποίηση:', s, colL, y); p.line(colL, y + 2, colL + width(F.b, 'Κοινοποίηση:', s), y + 2); y += s * 1.6;
     st.y = y;
     L.cc.forEach((c) => layout(F, pages, st, [T(c)], {align: 'left', after: 0}));
@@ -552,6 +562,8 @@
       const prov = GEN[d.district] || 'Λευκωσίας', three = !!d.deok, cols = three ? [0, 1, 2] : [0, 1], sz = three ? 20 : 22;
       const T1 = ['Για την Συντεχνία', 'Για το Σωματείο', 'Για την Ομοσπονδία'], T2 = ['Οικοδόμων ΠΕΟ', 'Οικοδόμων ΣΕΚ', 'Οικοδόμων ΔΕΟΚ'], T3 = ['Οικοδόμων Π.Ε.Ο', 'Οικοδόμων Σ.Ε.Κ', 'Οικοδόμων Δ.Ε.Ο.Κ'];
       body += table(cols, [cols.map((i) => para(run(T1[i], {sz})) + para(run(T2[i], {sz}), {after: 720}) + para(run('_______________________', {sz})) + para(run('Επαρ. Γραμματέας', {sz})) + para(run(T3[i], {sz})) + para(run(prov, {sz})))]);
+      const CL = contactLines(prov, three);
+      if (CL.length) { body += para('', {after: 120}) + para(run('Για επικοινωνία:', {b: true, sz}), {after: 40}); CL.forEach((c) => { body += para(run(c, {sz: 19})); }); }
       body += para('', {after: 120}) + para(run('Κοινοποίηση:', {b: true, u: true, sz}), {after: 60});
       L.cc.forEach((c) => { body += para(run(c, {sz})); });
     });
