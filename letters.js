@@ -97,7 +97,7 @@
   // ---- στοιχειοθεσία: παράγραφοι με πλήρη στοίχιση και έντονα τμήματα ----
   // runs: [{t:'κείμενο', b:true|false}]
   function layout(F, pages, st, runs, opts) {
-    const size = opts.size || 11.5, lh = size * 1.55, align = opts.align || 'justify', x0 = opts.x || ML, maxW = opts.w || CW;
+    const size = opts.size || 11.5, lh = size * (opts.lh || 1.55), align = opts.align || 'justify', x0 = opts.x || ML, maxW = opts.w || CW;
     const words = [];
     runs.forEach((r) => String(r.t).split(/\s+/).filter(Boolean).forEach((w) => words.push({w, b: !!r.b})));
     const sp = (b) => width(b ? F.b : F.r, ' ', size);
@@ -208,7 +208,8 @@
   async function makeLetters(items, title) {
     const F = await loadFonts(); F.r.used = new Map(); F.b.used = new Map();
     const pages = []; let label = '';
-    for (const it of items) { label = addLetter(F, pages, it.n, it.d); }
+    // κάθε επιστολή σε μία σελίδα: αν δεν χωρά, μικραίνει λίγο τα γράμματα
+    for (const it of items) { let fs = 10; for (const f of [10, 9.5, 9, 8.6]) { fs = f; const tmp = []; addLetter(F, tmp, it.n, Object.assign({}, it.d, {_fs: f})); if (tmp.length === 1) break; } label = addLetter(F, pages, it.n, Object.assign({}, it.d, {_fs: fs})); }
     return {bytes: await writePdf(pages, F, title || 'Επιστολές'), label};
   }
   function addLetter(F, pages, n, d) {
@@ -217,40 +218,42 @@
     const LG = window.__PE_LOGOS__;
     if (LG && LG.peo && LG.sek) {
       const keys = d.deok && LG.deok ? ['peo', 'sek', 'deok'] : ['peo', 'sek'];
-      const lh = 66, y0 = 30, pg = pages[pages.length - 1];
+      const lh = 52, y0 = 24, pg = pages[pages.length - 1];
       const ws = keys.map((k) => Math.min(lh * LG[k].w / LG[k].h, 105)); const hs = keys.map((k, i) => ws[i] * LG[k].h / LG[k].w);
       const xs = keys.length === 2 ? [ML, W - MR - ws[1]] : [ML, (W - ws[1]) / 2, W - MR - ws[2]];
       keys.forEach((k, i) => pg.img(k, xs[i], y0 + (lh - hs[i]) / 2, ws[i], hs[i]));
-      st.y = y0 + lh + 30;
+      st.y = y0 + lh + 14;
     }
-    const L = letterBody(n, d);
-    layout(F, pages, st, [T(d.date)], {align: 'right', after: 18});
-    L.to.forEach((r, i) => layout(F, pages, st, [r], {align: 'left', size: n === 1 ? 13 : 11.5, after: i === L.to.length - 1 ? 16 : 0}));
-    layout(F, pages, st, [T(L.salut)], {align: 'left', after: 8});
-    if (L.subject) layout(F, pages, st, L.subject, {align: 'justify', after: 12});
+    const L = letterBody(n, d), BS = d._fs || 10, BL = BS < 10 ? 1.32 : 1.36;
+    layout(F, pages, st, [T(d.date)], {align: 'right', size: BS, lh: BL, after: 10});
+    L.to.forEach((r, i) => layout(F, pages, st, [r], {align: 'left', size: n === 1 ? 11.5 : 10.5, lh: BL, after: i === L.to.length - 1 ? 10 : 0}));
+    layout(F, pages, st, [T(L.salut)], {align: 'left', size: BS, lh: BL, after: 6});
+    if (L.subject) layout(F, pages, st, L.subject, {align: 'justify', size: BS, lh: BL, after: 8});
     L.paras.forEach((p) => {
-      if (Array.isArray(p)) return layout(F, pages, st, p, {align: 'justify', after: 10});
-      if (p.q) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.q, {align: 'justify', size: 10.5, after: 0, x: ML + 16, w: CW - 22}); st.y += 14; return; }
-      if (p.li) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.r, {align: 'justify', after: 4, x: ML + 22, w: CW - 22}); if (pages.length === pg0) pages[pg0 - 1].text(F.r, 'F1', p.li, 11.5, ML + 6, y0); }
+      if (Array.isArray(p)) return layout(F, pages, st, p, {align: 'justify', size: BS, lh: BL, after: 6});
+      if (p.q) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.q, {align: 'justify', size: BS - 0.8, lh: 1.32, after: 0, x: ML + 16, w: CW - 22}); st.y += 8; return; }
+      if (p.li) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.r, {align: 'justify', size: BS, lh: BL, after: 3, x: ML + 22, w: CW - 22}); if (pages.length === pg0) pages[pg0 - 1].text(F.r, 'F1', p.li, BS, ML + 6, y0); }
     });
     st.y += 8;
     const prov = GEN[d.district] || 'Λευκωσίας', CL = contactLines(prov, !!d.deok);
-    if (st.y > H - 268 - (CL.length ? 20 + CL.length * 14 : 0)) { pages.push(new Page()); st.y = 80; }
-    layout(F, pages, st, [T('Με τιμή')], {align: 'center', after: 22});
+    const need = 24 + (d.deok ? 128 : 134) + (CL.length ? 24.5 + CL.length * 10.5 : 14) + 15 + L.cc.length * 13.5;
+    if (st.y + need > H - 28) { pages.push(new Page()); st.y = 80; }
+    layout(F, pages, st, [T('Με τιμή')], {align: 'center', size: BS, lh: BL, after: 12});
     const p = pages[pages.length - 1];
-    const three = !!d.deok, s = three ? 10.5 : 11.5, colL = ML;
+    const three = !!d.deok, s = three ? 9.5 : 10, colL = ML;
     const cols = three ? [ML, ML + CW / 3 + 6, ML + 2 * CW / 3 + 12] : [ML, ML + CW / 2 + 30];
     const lineW = three ? 128 : 150;
     let y = st.y;
-    const row = (arr) => { arr.slice(0, cols.length).forEach((t, i) => p.text(F.r, 'F1', t, s, cols[i], y)); y += s * 1.45; };
+    const row = (arr) => { arr.slice(0, cols.length).forEach((t, i) => p.text(F.r, 'F1', t, s, cols[i], y)); y += s * 1.38; };
     row(['Για την Συντεχνία', 'Για το Σωματείο', 'Για την Ομοσπονδία']); row(['Οικοδόμων ΠΕΟ', 'Οικοδόμων ΣΕΚ', 'Οικοδόμων ΔΕΟΚ']);
-    y += 38; cols.forEach((x) => p.line(x, y, x + lineW, y)); y += 22;
+    y += 28; cols.forEach((x) => p.line(x, y, x + lineW, y)); y += 16;
     row(['Επαρ. Γραμματέας', 'Επαρ. Γραμματέας', 'Επαρ. Γραμματέας']); row(['Οικοδόμων Π.Ε.Ο', 'Οικοδόμων Σ.Ε.Κ', 'Οικοδόμων Δ.Ε.Ο.Κ']); row([prov, prov, prov]);
-    y += CL.length ? 11 : 18;
-    if (CL.length) { p.text(F.b, 'F2', 'Για επικοινωνία:', 9.5, colL, y); y += 12.5; CL.forEach((c) => { p.text(F.r, 'F1', c, 9, colL, y); y += 11.5; }); y += 5; }
-    p.text(F.b, 'F2', 'Κοινοποίηση:', s, colL, y); p.line(colL, y + 2, colL + width(F.b, 'Κοινοποίηση:', s), y + 2); y += s * 1.6;
+    y += CL.length ? 9 : 14;
+    if (CL.length) { p.text(F.b, 'F2', 'Για επικοινωνία:', 9, colL, y); y += 11.5; CL.forEach((c) => { p.text(F.r, 'F1', c, 8.5, colL, y); y += 10.5; }); y += 4; }
+    p.text(F.b, 'F2', 'Κοινοποίηση:', s, colL, y); p.line(colL, y + 2, colL + width(F.b, 'Κοινοποίηση:', s), y + 2); y += s * 1.5;
     st.y = y;
-    L.cc.forEach((c) => layout(F, pages, st, [T(c)], {align: 'left', after: 0}));
+    L.cc.forEach((c) => { if (y > H - 24) { pages.push(new Page()); y = 80; } pages[pages.length - 1].text(F.r, 'F1', c, s, colL, y); y += s * 1.35; });
+    st.y = y;
     return L.label;
   }
   window.peMakeLetter = makeLetter;
@@ -576,32 +579,35 @@
     let body = '';
     items.forEach((it, idx) => {
       const n = it.n, d = it.d, L = letterBody(n, d), first = idx > 0;
+      // μεγάλα κείμενα (μακρύς τίτλος, ΔΕΟΚ, πολλές επαφές): λίγο μικρότερα γράμματα για να χωρά σε μία σελίδα
+      const chars = [].concat(L.subject || [], ...L.paras.map((p) => Array.isArray(p) ? p : (p.q || p.r))).reduce((s, x) => s + String(x.t).length, 0) + (L.to.length + L.cc.length) * 40 + (d.deok ? 150 : 0) + contactLines(GEN[d.district] || 'Λευκωσίας', !!d.deok).length * 60;
+      const BZ = chars > 2650 ? 18 : chars > 2350 ? 19 : 20, QZ = BZ - 2;
       if (LG.peo && LG.sek) {
         const keys = d.deok && LG.deok ? ['peo', 'sek', 'deok'] : ['peo', 'sek']; const jc = keys.length === 2 ? ['left', 'right'] : ['left', 'center', 'right'];
-        const cells = keys.map((k, i) => { const h = 62, w = Math.min(h * LG[k].w / LG[k].h, 100), hh = w * LG[k].h / LG[k].w; return para(img(k, w, hh), {jc: jc[i]}); });
+        const cells = keys.map((k, i) => { const h = 50, w = Math.min(h * LG[k].w / LG[k].h, 82), hh = w * LG[k].h / LG[k].w; return para(img(k, w, hh), {jc: jc[i]}); });
         body += (first ? para('', {pb: true}) : '') + table(keys, [cells]);
       } else if (first) body += para('', {pb: true});
-      body += para('', {after: 120}) + para(run(d.date), {jc: 'right', after: 240});
-      L.to.forEach((t, i) => { body += para(run(t.t, {b: t.b, sz: n === 1 ? 26 : 23}), {after: i === L.to.length - 1 ? 240 : 0}); });
-      body += para(run(L.salut), {after: 120});
-      if (L.subject) body += para(L.subject.map((t) => run(t.t, {b: t.b})).join(''), {jc: 'both', after: 200});
+      body += para('', {after: 60}) + para(run(d.date, {sz: BZ}), {jc: 'right', after: 160});
+      L.to.forEach((t, i) => { body += para(run(t.t, {b: t.b, sz: n === 1 ? 23 : 21}), {after: i === L.to.length - 1 ? 160 : 0}); });
+      body += para(run(L.salut, {sz: BZ}), {after: 100});
+      if (L.subject) body += para(L.subject.map((t) => run(t.t, {b: t.b, sz: BZ})).join(''), {jc: 'both', after: 140, line: 264});
       L.paras.forEach((p) => {
-        if (Array.isArray(p)) body += para(p.map((t, i) => run((i ? ' ' : '') + t.t, {b: t.b})).join(''), {jc: 'both', after: 160, line: 300});
-        else if (p.q) body += para(p.q.map((t) => run(t.t, {i: true, sz: 21})).join(''), {jc: 'both', after: 160, line: 276, ind: 340, bar: true});
-        else if (p.li) body += para(run(p.li) + '<w:r><w:tab/></w:r>' + p.r.map((t, i) => run((i ? ' ' : '') + t.t, {b: t.b})).join(''), {jc: 'both', after: 80, line: 276, ind: 567, hang: 340});
+        if (Array.isArray(p)) body += para(p.map((t, i) => run((i ? ' ' : '') + t.t, {b: t.b, sz: BZ})).join(''), {jc: 'both', after: 110, line: 264});
+        else if (p.q) body += para(p.q.map((t) => run(t.t, {i: true, sz: QZ})).join(''), {jc: 'both', after: 110, line: 252, ind: 340, bar: true});
+        else if (p.li) body += para(run(p.li, {sz: BZ}) + '<w:r><w:tab/></w:r>' + p.r.map((t, i) => run((i ? ' ' : '') + t.t, {b: t.b, sz: BZ})).join(''), {jc: 'both', after: 40, line: 252, ind: 567, hang: 340});
       });
-      body += para('', {after: 80}) + para(run('Με τιμή'), {jc: 'center', after: 360});
-      const prov = GEN[d.district] || 'Λευκωσίας', three = !!d.deok, cols = three ? [0, 1, 2] : [0, 1], sz = three ? 20 : 22;
+      body += para('', {after: 40}) + para(run('Με τιμή', {sz: BZ}), {jc: 'center', after: 240});
+      const prov = GEN[d.district] || 'Λευκωσίας', three = !!d.deok, cols = three ? [0, 1, 2] : [0, 1], sz = three ? 18 : 19;
       const T1 = ['Για την Συντεχνία', 'Για το Σωματείο', 'Για την Ομοσπονδία'], T2 = ['Οικοδόμων ΠΕΟ', 'Οικοδόμων ΣΕΚ', 'Οικοδόμων ΔΕΟΚ'], T3 = ['Οικοδόμων Π.Ε.Ο', 'Οικοδόμων Σ.Ε.Κ', 'Οικοδόμων Δ.Ε.Ο.Κ'];
-      body += table(cols, [cols.map((i) => para(run(T1[i], {sz})) + para(run(T2[i], {sz}), {after: 720}) + para(run('_______________________', {sz})) + para(run('Επαρ. Γραμματέας', {sz})) + para(run(T3[i], {sz})) + para(run(prov, {sz})))]);
+      body += table(cols, [cols.map((i) => para(run(T1[i], {sz})) + para(run(T2[i], {sz}), {after: 520}) + para(run('_______________________', {sz})) + para(run('Επαρ. Γραμματέας', {sz})) + para(run(T3[i], {sz})) + para(run(prov, {sz})))]);
       const CL = contactLines(prov, three);
-      if (CL.length) { body += para('', {after: 120}) + para(run('Για επικοινωνία:', {b: true, sz}), {after: 40}); CL.forEach((c) => { body += para(run(c, {sz: 19})); }); }
-      body += para('', {after: 120}) + para(run('Κοινοποίηση:', {b: true, u: true, sz}), {after: 60});
+      if (CL.length) { body += para('', {after: 80}) + para(run('Για επικοινωνία:', {b: true, sz: 17}), {after: 20}); CL.forEach((c) => { body += para(run(c, {sz: 16})); }); }
+      body += para('', {after: 80}) + para(run('Κοινοποίηση:', {b: true, u: true, sz}), {after: 40});
       L.cc.forEach((c) => { body += para(run(c, {sz})); });
     });
-    const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="1440" w:bottom="1080" w:left="1440" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>';
+    const sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="1361" w:bottom="680" w:left="1361" w:header="425" w:footer="425" w:gutter="0"/></w:sectPr>';
     const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body}${sect}</w:body></w:document>`;
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="23"/><w:szCs w:val="23"/><w:lang w:val="el-GR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="el-GR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
     const imgs = Object.keys(usedImg);
     const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${imgs.map((k) => `<Relationship Id="rId_${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${k}.jpeg"/>`).join('')}</Relationships>`;
     const files = [
