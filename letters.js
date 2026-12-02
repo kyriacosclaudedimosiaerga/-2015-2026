@@ -230,7 +230,7 @@
     if (L.subject) layout(F, pages, st, L.subject, {align: 'justify', after: 12});
     L.paras.forEach((p) => {
       if (Array.isArray(p)) return layout(F, pages, st, p, {align: 'justify', after: 10});
-      if (p.q) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.q, {align: 'justify', size: 10.5, after: 0, x: ML + 16, w: CW - 22}); const pg = pages[pages.length - 1], top = pages.length === pg0 ? y0 - 12 : 60; pg.rect(ML + 4, top, 2.5, st.y - top - 6, '#1f4e79'); st.y += 14; return; }
+      if (p.q) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.q, {align: 'justify', size: 10.5, after: 0, x: ML + 16, w: CW - 22}); st.y += 14; return; }
       if (p.li) { const pg0 = pages.length, y0 = st.y; layout(F, pages, st, p.r, {align: 'justify', after: 4, x: ML + 22, w: CW - 22}); if (pages.length === pg0) pages[pg0 - 1].text(F.r, 'F1', p.li, 11.5, ML + 6, y0); }
     });
     st.y += 8;
@@ -566,7 +566,7 @@
     const X = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/[<]/g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const LG = window.__PE_LOGOS__ || {}; const usedImg = {}; let did = 0;
     const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.u ? '<w:u w:val="single"/>' : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
-    const para = (runs, o = {}) => `<w:p><w:pPr>${o.pb ? '<w:pageBreakBefore/>' : ''}${o.bar ? '<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="1F4E79"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="EEF3F8"/>' : ''}<w:spacing w:before="0" w:after="${o.after == null ? 0 : o.after}" w:line="${o.line || 276}" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs}</w:p>`;
+    const para = (runs, o = {}) => `<w:p><w:pPr>${o.pb ? '<w:pageBreakBefore/>' : ''}${o.bar ? '<w:shd w:val="clear" w:color="auto" w:fill="EEF3F8"/>' : ''}<w:spacing w:before="0" w:after="${o.after == null ? 0 : o.after}" w:line="${o.line || 276}" w:lineRule="auto"/>${o.ind ? `<w:ind w:left="${o.ind}"${o.hang ? ` w:hanging="${o.hang}"` : ''}/>` : ''}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}</w:pPr>${runs}</w:p>`;
     const img = (k, wPt, hPt) => { usedImg[k] = 1; did++; const cx = Math.round(wPt * 12700), cy = Math.round(hPt * 12700);
       return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${did}" name="Logo ${did}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${did}" name="${k}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId_${k}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; };
     const NB = '<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>';
