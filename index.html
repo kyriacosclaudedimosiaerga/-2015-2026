@@ -771,6 +771,7 @@ body{background:#eef2f6}
       td('date', dateLabel(r.awarded));
       const tc = td('title');
       const a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.title; tc.appendChild(a);
+      { const lk = document.createElement('span'); lk.textContent = ' 🔒 απαιτείται σύνδεση στο eProcurement'; lk.style.cssText = 'font-size:11px;color:#5b6b7b;white-space:nowrap'; tc.appendChild(lk); }
       if (r.suspect) { const f = document.createElement('span'); f.className = 'pe-flag'; f.textContent = '⚠ Πιθανό λάθος αξίας'; tc.appendChild(f); }
       if (r.place) {
         const mk = (txt, href, tip) => { const g = document.createElement('a'); g.className = 'pe-map'; g.target = '_blank'; g.rel = 'noopener'; g.href = href; g.textContent = txt; g.title = tip; tc.appendChild(g); };
